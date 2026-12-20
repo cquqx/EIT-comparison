@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cpeit"
-version = "0.3.0"
+version = "0.4.0"
 description = "35 reconstruction methods for two-dimensional electrical impedance tomography"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -33,5 +33,5 @@ Releases = "https://github.com/cquqx/EIT-comparison/releases"
 cpeit = "cpeit.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["cpeit", "cpeit.*"]
+include = ["cpeit", "cpeit.*", "eit_benchmark", "eit_benchmark.*"]
 namespaces = false

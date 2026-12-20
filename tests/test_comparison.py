@@ -1,22 +1,45 @@
 """Regression checks for grouped execution and difference EIT."""
 
+import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 import numpy as np
 
 import cpeit
 from cpeit.cli import main
 from cpeit.supervised import N_TRAIN, _pairs, _pod_basis, measurement_mask
+from eit_benchmark.baselines.regularization import gauss_newton
+from eit_benchmark.models import get_method
 
 
 class ComparisonTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.frame, _ = cpeit.example()
+
+    def test_method_subset_and_stable_filenames(self):
+        with TemporaryDirectory() as root, redirect_stdout(StringIO()):
+            main(root, ["--method", "gauss_newton", "D-bar", "Gauss-Newton"])
+            folder = Path(root) / "results" / "example"
+            self.assertEqual(
+                sorted(p.name for p in folder.glob("*.npz")),
+                ["00_Truth.npz", "16_Gauss-Newton.npz", "26_D-bar.npz"],
+            )
+            with np.load(folder / "16_Gauss-Newton.npz") as result:
+                expected = gauss_newton.reconstruct(self.frame)
+                np.testing.assert_allclose(result["conductivity"], expected["conductivity"])
+
+    def test_legacy_solver_names(self):
+        from cpeit import regularization, rsip
+
+        self.assertIs(get_method("rsip"), rsip.reconstruct)
+        self.assertIs(get_method("R-SIP"), rsip.reconstruct)
+        self.assertIs(get_method("Gauss_Newton"), regularization.gauss_newton)
+        with self.assertRaisesRegex(ValueError, "Unknown method"):
+            get_method("missing.solver")
 
     def test_selection_preserves_result_numbers(self):
         with TemporaryDirectory() as root, redirect_stdout(StringIO()):

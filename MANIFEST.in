@@ -1,1 +1,2 @@
 include run_all.py requirements.txt SOURCES.md
+include eit_benchmark/README.md
